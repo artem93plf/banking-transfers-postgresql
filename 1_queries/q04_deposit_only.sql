@@ -14,3 +14,22 @@
 -- даты пишите явно.
 --
 -- Ваш SQL код здесь
+
+SELECT c.id AS client_id, c.full_name
+FROM client AS c 
+WHERE (NOT EXISTS (
+    SELECT 1 
+    FROM account AS ac 
+    WHERE ac.client_id = c.id AND ac.kind = 'current'
+) AND 
+EXISTS (
+    SELECT 1 
+    FROM account AS ac
+    WHERE ac.client_id = c.id AND ac.kind = 'deposit'     
+)) OR 
+NOT EXISTS (
+    SELECT 1
+    FROM account AS ac 
+    WHERE ac.client_id = c.id AND status = 'active'
+)
+ORDER BY client_id
