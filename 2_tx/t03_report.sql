@@ -18,3 +18,14 @@
 -- Объяснение — в 2_tx/t03_answer.md.
 --
 -- Ваш SQL код здесь
+
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SELECT b.code AS branch_code, COALESCE(SUM(a.balance), 0) AS total_balance 
+FROM branch AS b 
+LEFT JOIN client AS c ON c.branch_id = b.id 
+LEFT JOIN account AS a ON a.client_id = c.id
+GROUP BY b.code;
+
+SELECT COALESCE(SUM(a.balance), 0) AS bank_total 
+FROM account AS a;
+COMMIT;
