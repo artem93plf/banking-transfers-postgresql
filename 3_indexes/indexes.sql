@@ -12,3 +12,8 @@
 -- Планы до и после и объяснение — в 3_indexes/explain.md.
 --
 -- Ваш SQL код здесь
+
+CREATE INDEX idx_operation_from_account_id_created_at ON operation (from_account_id, created_at)
+WHERE from_account_id = 26573 
+    AND created_at BETWEEN TIMESTAMP '2026-04-01 00:00:00' AND TIMESTAMP '2026-09-30 23:59:59';
+ 
