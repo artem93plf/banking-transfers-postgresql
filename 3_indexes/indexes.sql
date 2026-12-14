@@ -21,3 +21,6 @@ CREATE INDEX idx_operation_from_account_id_created_at_november ON operation (fro
 WHERE from_account_id = 26573 
     AND created_at >= TIMESTAMP '2026-11-01 00:00:00'
     AND created_at <  TIMESTAMP '2026-12-01 00:00:00';
+
+CREATE INDEX idx_operation_status ON operation (created_at)
+WHERE status = 'pending';
