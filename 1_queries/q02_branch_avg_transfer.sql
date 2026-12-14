@@ -16,3 +16,21 @@
 -- даты пишите явно.
 --
 -- Ваш SQL код здесь
+
+SELECT b.code AS branch_code,
+ROUND(AVG(o.amount), 2) AS avg_transfer,
+(ROUND(SUM(o.amount) / 
+    (SELECT SUM(amount) FROM operation 
+    WHERE kind = 'transfer' AND 
+    status = 'done') * 100, 2)) AS turnover_share 
+FROM branch AS b 
+JOIN client AS c ON c.branch_id = b.id
+JOIN account AS a ON a.client_id = c.id 
+JOIN operation AS o ON a.id = o.from_account_id  
+WHERE o.kind = 'transfer' AND 
+o.status = 'done'
+GROUP BY b.id
+HAVING AVG(o.amount) > (SELECT SUM(amount) / COUNT(*)
+    FROM operation
+    WHERE kind = 'transfer' AND status = 'done') 
+ORDER BY avg_transfer DESC, branch_code
