@@ -19,12 +19,48 @@
 --
 -- Каркас (раскомментируйте и допишите):
 --
---   CREATE PROCEDURE accrue_interest(p_date DATE)
---   LANGUAGE plpgsql
---   AS $$
---   BEGIN
---       ...
---   END;
---   $$;
---
--- Ваш SQL код здесь
+CREATE PROCEDURE accrue_interest(p_date DATE)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rec RECORD;
+    v_interest NUMERIC;
+BEGIN
+    IF p_date IS NULL THEN 
+        RAISE EXCEPTION 'дата не установлена'
+            USING ERRCODE = 'BA002';
+    END IF;
+
+    FOR v_rec IN 
+        SELECT id, balance, rate
+        FROM account
+        WHERE kind = 'deposit' AND status = 'active'
+        ORDER BY id ASC 
+        FOR UPDATE
+    LOOP
+        IF EXISTS (
+            SELECT 1
+            FROM operation
+            WHERE to_account_id = v_rec.id AND 
+                kind = 'interest' AND 
+                interest_date = p_date 
+        ) THEN 
+            CONTINUE;
+        END IF;
+    
+    v_interest := ROUND(v_rec.balance * v_rec.rate / 100 / 365, 2);
+
+    IF v_interest IS NULL OR v_interest <= 0 THEN 
+        CONTINUE;
+    END IF;
+
+    UPDATE account
+    SET balance = balance + v_interest
+    WHERE id = v_rec.id;
+
+    INSERT INTO operation (kind, status, to_account_id, interest_date, amount)
+    VALUES ('interest', 'done', v_rec.id, p_date, v_interest);
+    END LOOP;
+END;
+$$;
+
