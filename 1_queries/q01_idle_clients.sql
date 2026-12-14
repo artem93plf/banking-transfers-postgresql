@@ -15,3 +15,19 @@
 -- даты пишите явно.
 --
 -- Ваш SQL код здесь
+
+
+SELECT c.id AS client_id, c.full_name, COUNT(a.id) AS accounts_count
+FROM client AS c 
+LEFT JOIN account AS a ON a.client_id = c.id 
+LEFT JOIN branch AS b ON b.id = c.branch_id
+WHERE b.code = 'MSK-01' AND NOT EXISTS (
+    SELECT 1
+    FROM operation AS o
+    JOIN account AS ac ON ac.id = o.from_account_id
+    WHERE ac.client_id = c.id AND 
+    o.created_at >= '2026-11-01' AND
+    o.created_at < '2026-12-01'
+)
+GROUP BY (c.id, full_name)
+ORDER BY client_id
