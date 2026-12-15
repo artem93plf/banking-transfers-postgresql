@@ -19,3 +19,15 @@
 -- CURRENT_DATE, NOW() и CURRENT_TIMESTAMP запрещены.
 --
 -- Ваш SQL код здесь
+
+CREATE MATERIALIZED VIEW branch_daily_summary AS
+SELECT b.code AS branch_code,
+    o.created_at::date AS day,
+    COUNT(*) AS operations_count,
+    SUM(o.amount) AS turnover
+FROM branch AS b 
+JOIN client AS c ON c.branch_id = b.id 
+JOIN account AS a ON c.id = a.client_id
+JOIN operation AS o ON a.id = COALESCE(o.from_account_id, o.to_account_id)
+WHERE o.status = 'done' 
+GROUP BY b.code, o.created_at::date
