@@ -19,3 +19,39 @@
 -- CURRENT_DATE, NOW() и CURRENT_TIMESTAMP запрещены.
 --
 -- Ваш SQL код здесь
+
+CREATE OR REPLACE VIEW account_statement AS
+WITH movements AS (
+    SELECT
+        a.number AS account_number,
+        o.id AS operation_id,
+        o.created_at,
+        o.kind,
+        -o.amount AS signed_amount
+    FROM operation AS o
+    JOIN account AS a ON a.id = o.from_account_id
+    WHERE o.status = 'done'
+
+    UNION ALL
+
+    SELECT
+        a.number AS account_number,
+        o.id AS operation_id,
+        o.created_at,
+        o.kind,
+        o.amount AS signed_amount
+    FROM operation AS o
+    JOIN account AS a ON a.id = o.to_account_id
+    WHERE o.status = 'done'
+)
+SELECT
+    account_number,
+    created_at,
+    kind,
+    signed_amount,
+    SUM(signed_amount) OVER (
+        PARTITION BY account_number
+        ORDER BY created_at, operation_id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS balance_after
+FROM movements;
