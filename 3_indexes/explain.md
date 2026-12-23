@@ -32,25 +32,28 @@
 
 ### i02
 
+Замеры на PostgreSQL 18 после `VACUUM ANALYZE operation`.
+
 До индекса
 
 ```text
- Aggregate  (cost=9674.44..9674.45 rows=1 width=32) (actual time=13.127..17.385 rows=1 loops=1)
-   ->  Gather  (cost=1000.00..9674.43 rows=1 width=7) (actual time=12.023..17.370 rows=2 loops=1)
-         ->  Parallel Seq Scan on operation  (cost=0.00..8674.33 rows=1 width=7) (actual time=10.612..11.109 rows=1 loops=3)
-               Rows Removed by Filter: 169386
- Execution Time: 17.401 ms
+Aggregate  (cost=9674.44..9674.45 rows=1 width=32) (actual time=14.896..18.218 rows=1.00 loops=1)
+  ->  Gather  (cost=1000.00..9674.43 rows=1 width=7) (actual time=13.868..18.206 rows=2.00 loops=1)
+        ->  Parallel Seq Scan on operation  (cost=0.00..8674.33 rows=1 width=7) (actual time=11.706..12.173 rows=0.67 loops=3)
+              Rows Removed by Filter: 169386
+Execution Time: 18.287 ms
 ```
 
 После индекса
 
 ```text
- Aggregate  (cost=8.14..8.15 rows=1 width=32) (actual time=0.012..0.012 rows=1 loops=1)
-   ->  Index Scan using idx_operation_from_account_id_created_at_november on operation  (cost=0.12..8.14 rows=1 width=7) (actual time=0.004..0.006 rows=2 loops=1)
- Execution Time: 0.025 ms
+Aggregate  (cost=4.15..4.16 rows=1 width=32) (actual time=0.031..0.031 rows=1.00 loops=1)
+  ->  Index Only Scan using idx_operation_from_account_id_created_at_november on operation  (cost=0.13..4.14 rows=1 width=7) (actual time=0.025..0.026 rows=2.00 loops=1)
+        Heap Fetches: 0
+Execution Time: 0.069 ms
 ```
 
-Я сделал частичный индекс `idx_operation_from_account_id_created_at_november` для операций счёта 26573 за ноябрь. Сначала идёт `from_account_id` для поиска по счёту и потом `created_at` для диапазона дат. После создания индекса PostgreSQL нашёл две операции через Index Scan и сложил их суммы.
+В частичный индекс попадают только исходящие операции счёта 26573 за ноябрь 2026 года. Первым идёт `from_account_id`, по которому задано равенство, затем `created_at`, по которому задан диапазон. Через `INCLUDE (amount)` я добавил в индекс сумму каждой операции. PostgreSQL прочитал обе суммы из индекса через `Index Only Scan` и вычислил `SUM(amount)`. В этом замере обращений к строкам таблицы не было (`Heap Fetches: 0`).
 
 ### i03
 
